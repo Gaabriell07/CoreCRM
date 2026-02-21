@@ -1,5 +1,8 @@
-// crm-backend/src/core/auth/auth.service.ts
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { CompaniesService } from '../companies/companies.service';
@@ -16,25 +19,22 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
-    // 1. Crear la empresa
     const company = await this.companiesService.create({
       name: registerDto.companyName,
       slug: registerDto.companySlug,
     });
 
-    // 2. Crear el usuario admin
     const user = await this.usersService.create({
       companyId: company.id,
       email: registerDto.email,
       password: registerDto.password,
       firstName: registerDto.firstName,
       lastName: registerDto.lastName,
-      role: 'admin', // El primer usuario es admin
+      role: 'admin',
     });
 
-    // 3. Generar token JWT
-    const payload = { 
-      sub: user.id, 
+    const payload = {
+      sub: user.id,
       email: user.email,
       companyId: company.id,
       role: user.role,
@@ -58,14 +58,12 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
-    // 1. Buscar usuario por email
     const user = await this.usersService.findByEmail(loginDto.email);
 
     if (!user) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    // 2. Verificar contraseña
     const isPasswordValid = await bcrypt.compare(
       loginDto.password,
       user.passwordHash,
@@ -75,14 +73,12 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales inválidas');
     }
 
-    // 3. Verificar que el usuario esté activo
     if (!user.isActive) {
       throw new UnauthorizedException('Usuario inactivo');
     }
 
-    // 4. Generar token JWT
-    const payload = { 
-      sub: user.id, 
+    const payload = {
+      sub: user.id,
       email: user.email,
       companyId: user.companyId,
       role: user.role,
@@ -109,12 +105,12 @@ export class AuthService {
 
   async validateUser(email: string, password: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
-    
-    if (user && await bcrypt.compare(password, user.passwordHash)) {
+
+    if (user && (await bcrypt.compare(password, user.passwordHash))) {
       const { passwordHash, ...result } = user;
       return result;
     }
-    
+
     return null;
   }
 

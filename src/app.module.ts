@@ -1,4 +1,3 @@
-// crm-backend/src/app.module.ts
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -8,6 +7,8 @@ import { CompaniesModule } from './core/companies/companies.module';
 import { UsersModule } from './core/users/users.module';
 import { AuthModule } from './core/auth/auth.module';
 import { CustomersModule } from './modules/crm/customers/customers.module';
+import { DealsModule } from './modules/crm/deals/deals.module';
+import { TasksModule } from './modules/crm/tasks/tasks.module';
 
 @Module({
   imports: [
@@ -32,7 +33,9 @@ import { CustomersModule } from './modules/crm/customers/customers.module';
     CompaniesModule,
     UsersModule,
     AuthModule,
-    CustomersModule, // ← NUEVO
+    CustomersModule,
+    DealsModule,
+    TasksModule,
   ],
   controllers: [AppController],
   providers: [AppService],

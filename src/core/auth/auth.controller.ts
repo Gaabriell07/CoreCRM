@@ -1,4 +1,3 @@
-// crm-backend/src/core/auth/auth.controller.ts
 import { Controller, Post, Get, Body, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';

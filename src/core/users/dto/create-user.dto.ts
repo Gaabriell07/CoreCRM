@@ -1,9 +1,18 @@
-import { IsString, IsEmail, IsNotEmpty, MinLength, IsUUID, IsOptional, IsEnum, IsIn } from 'class-validator';
+import {
+  IsString,
+  IsEmail,
+  IsNotEmpty,
+  MinLength,
+  IsUUID,
+  IsOptional,
+  IsEnum,
+  IsIn,
+} from 'class-validator';
 
 export class CreateUserDto {
   @IsUUID()
-  @IsNotEmpty()
-  companyId: string;
+  @IsOptional()
+  companyId?: string;
 
   @IsEmail()
   @IsNotEmpty()
@@ -24,7 +33,7 @@ export class CreateUserDto {
   @MinLength(2)
   lastName: string;
 
-@IsString()
+  @IsString()
   @IsOptional()
   @IsIn(['admin', 'user', 'viewer'])
   role?: string; // Cambiar de UserRole a string

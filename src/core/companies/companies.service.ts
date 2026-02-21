@@ -1,5 +1,8 @@
-// crm-backend/src/core/companies/companies.service.ts
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Company } from './entities/company.entity';
@@ -13,9 +16,8 @@ export class CompaniesService {
   ) {}
 
   async create(createCompanyDto: CreateCompanyDto): Promise<Company> {
-    // Verificar que el slug no exista
     const existing = await this.companyRepo.findOne({
-      where: { slug: createCompanyDto.slug }
+      where: { slug: createCompanyDto.slug },
     });
 
     if (existing) {
@@ -28,13 +30,13 @@ export class CompaniesService {
 
   async findAll(): Promise<Company[]> {
     return await this.companyRepo.find({
-      where: { isActive: true }
+      where: { isActive: true },
     });
   }
 
   async findOne(id: string): Promise<Company> {
     const company = await this.companyRepo.findOne({
-      where: { id }
+      where: { id },
     });
 
     if (!company) {
@@ -46,7 +48,7 @@ export class CompaniesService {
 
   async findBySlug(slug: string): Promise<Company> {
     const company = await this.companyRepo.findOne({
-      where: { slug }
+      where: { slug },
     });
 
     if (!company) {

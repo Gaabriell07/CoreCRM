@@ -1,10 +1,16 @@
-// crm-backend/src/core/users/users.service.ts
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User,UserRole } from './entities/user.entity';
+import { User, UserRole } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import * as bcrypt from 'bcrypt';
+
+function omitPassword(user: User): Omit<User, 'passwordHash'> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { passwordHash, ...rest } = user;
+  return rest as Omit<User, 'passwordHash'>;
+}
 
 @Injectable()
 export class UsersService {
@@ -13,8 +19,7 @@ export class UsersService {
     private userRepo: Repository<User>,
   ) {}
 
-  async create(createUserDto: CreateUserDto): Promise<User> {
-    // Verificar que el email no exista
+  async create(createUserDto: CreateUserDto): Promise<Omit<User, 'passwordHash'>> {
     const existing = await this.userRepo.findOne({
       where: { email: createUserDto.email }
     });
@@ -23,23 +28,19 @@ export class UsersService {
       throw new ConflictException('El email ya está registrado');
     }
 
-    // Hash de la contraseña
     const passwordHash = await bcrypt.hash(createUserDto.password, 10);
-    
-    // Destructure password out to avoid spreading it into create
-    const { password, ...userData } = createUserDto;
 
     const user = this.userRepo.create({
-      ...userData,
-      role: userData.role as UserRole, // Cast string to enum
+      companyId: createUserDto.companyId,
+      email: createUserDto.email,
+      firstName: createUserDto.firstName,
+      lastName: createUserDto.lastName,
+      role: (createUserDto.role as UserRole) ?? UserRole.USER,
       passwordHash,
     });
 
-    // No devolver el password
     const savedUser = await this.userRepo.save(user);
-    delete (savedUser as any).passwordHash;
-    
-    return savedUser;
+    return omitPassword(savedUser);
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -49,7 +50,7 @@ export class UsersService {
     });
   }
 
-  async findOne(id: string): Promise<User> {
+  async findOne(id: string): Promise<Omit<User, 'passwordHash'>> {
     const user = await this.userRepo.findOne({
       where: { id },
       relations: ['company']
@@ -59,16 +60,56 @@ export class UsersService {
       throw new NotFoundException('Usuario no encontrado');
     }
 
-    delete (user as any).passwordHash;
-    return user;
+    return omitPassword(user);
   }
 
-  async findByCompany(companyId: string): Promise<User[]> {
+  async findByCompany(companyId: string): Promise<Omit<User, 'passwordHash'>[]> {
     const users = await this.userRepo.find({
-      where: { companyId, isActive: true }
+      where: { companyId },
+      order: { createdAt: 'DESC' },
     });
 
-    users.forEach(user => delete (user as any).passwordHash);
-    return users;
+    return users.map(omitPassword);
+  }
+
+  async update(id: string, updateUserDto: UpdateUserDto): Promise<Omit<User, 'passwordHash'>> {
+    const user = await this.userRepo.findOne({ where: { id } });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (updateUserDto.password) {
+      user.passwordHash = await bcrypt.hash(updateUserDto.password, 10);
+    }
+
+    if (updateUserDto.firstName !== undefined) user.firstName = updateUserDto.firstName;
+    if (updateUserDto.lastName !== undefined) user.lastName = updateUserDto.lastName;
+    if (updateUserDto.role !== undefined) user.role = updateUserDto.role as UserRole;
+
+    const updated = await this.userRepo.save(user);
+    return omitPassword(updated);
+  }
+
+  async deactivate(id: string): Promise<void> {
+    const user = await this.userRepo.findOne({ where: { id } });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    user.isActive = false;
+    await this.userRepo.save(user);
+  }
+
+  async activate(id: string): Promise<void> {
+    const user = await this.userRepo.findOne({ where: { id } });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    user.isActive = true;
+    await this.userRepo.save(user);
   }
 }

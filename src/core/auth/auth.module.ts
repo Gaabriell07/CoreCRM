@@ -1,4 +1,3 @@
-// crm-backend/src/core/auth/auth.module.ts
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -19,8 +18,8 @@ import { CompaniesModule } from '../companies/companies.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         secret: configService.get('JWT_SECRET'),
-        signOptions: { 
-          expiresIn: configService.get('JWT_EXPIRATION') || '7d' 
+        signOptions: {
+          expiresIn: configService.get('JWT_EXPIRATION') || '7d',
         },
       }),
     }),

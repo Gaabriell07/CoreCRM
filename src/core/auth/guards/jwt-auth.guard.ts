@@ -1,4 +1,3 @@
-// crm-backend/src/core/auth/guards/jwt-auth.guard.ts
 import { Injectable, ExecutionContext } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
@@ -10,7 +9,6 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   }
 
   canActivate(context: ExecutionContext) {
-    // Verificar si la ruta es pública
     const isPublic = this.reflector.get<boolean>(
       'isPublic',
       context.getHandler(),

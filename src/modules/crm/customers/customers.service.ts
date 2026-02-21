@@ -1,7 +1,6 @@
-// crm-backend/src/modules/crm/customers/customers.service.ts
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -14,9 +13,10 @@ export class CustomersService {
     private customerRepo: Repository<Customer>,
   ) {}
 
-  async create(createCustomerDto: CreateCustomerDto, userId: string): Promise<Customer> {
+  async create(companyId: string, userId: string, createCustomerDto: CreateCustomerDto): Promise<Customer> {
     const customer = this.customerRepo.create({
       ...createCustomerDto,
+      companyId,
       createdBy: userId,
     });
 
@@ -29,7 +29,6 @@ export class CustomersService {
     const query = this.customerRepo.createQueryBuilder('customer')
       .where('customer.companyId = :companyId', { companyId });
 
-    // Filtro de búsqueda
     if (search) {
       query.andWhere(
         '(customer.name ILIKE :search OR customer.email ILIKE :search OR customer.phone ILIKE :search)',
@@ -37,29 +36,23 @@ export class CustomersService {
       );
     }
 
-    // Filtro por status
     if (status) {
       query.andWhere('customer.status = :status', { status });
     }
 
-    // Filtro por ciudad
     if (city) {
       query.andWhere('customer.city = :city', { city });
     }
 
-    // Filtro por país
     if (country) {
       query.andWhere('customer.country = :country', { country });
     }
 
-    // Paginación
     const skip = (page - 1) * limit;
     query.skip(skip).take(limit);
 
-    // Ordenar por fecha de creación (más recientes primero)
     query.orderBy('customer.createdAt', 'DESC');
 
-    // Ejecutar consulta
     const [data, total] = await query.getManyAndCount();
 
     return {
@@ -87,13 +80,12 @@ export class CustomersService {
   }
 
   async update(
-    id: string, 
-    companyId: string, 
+    id: string,
+    companyId: string,
     updateCustomerDto: UpdateCustomerDto
   ): Promise<Customer> {
     const customer = await this.findOne(id, companyId);
 
-    // Verificar que no se intente cambiar de empresa
     if (updateCustomerDto.companyId && updateCustomerDto.companyId !== companyId) {
       throw new ForbiddenException('No puedes cambiar el cliente a otra empresa');
     }
@@ -124,11 +116,39 @@ export class CustomersService {
       where: { companyId, status: 'client' },
     });
 
+    const inactive = await this.customerRepo.count({
+      where: { companyId, status: 'inactive' }
+    });
+
+    const recent = await this.customerRepo.find({
+      where: { companyId },
+      order: { createdAt: 'DESC' },
+      take: 5,
+    });
+
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const customersByMonth = await this.customerRepo
+      .createQueryBuilder('customer')
+      .select("TO_CHAR(customer.createdAt, 'YYYY-MM')", 'month')
+      .addSelect('COUNT(*)', 'count')
+      .where('customer.companyId = :companyId', { companyId })
+      .andWhere('customer.createdAt >= :date', { date: sixMonthsAgo })
+      .groupBy("TO_CHAR(customer.createdAt, 'YYYY-MM')")
+      .orderBy("TO_CHAR(customer.createdAt, 'YYYY-MM')", 'ASC')
+      .getRawMany();
+
     return {
       total,
-      active,
-      prospects,
-      clients,
+      byStatus: {
+        active,
+        prospects,
+        clients,
+        inactive,
+      },
+      recent,
+      byMonth: customersByMonth,
     };
   }
 }

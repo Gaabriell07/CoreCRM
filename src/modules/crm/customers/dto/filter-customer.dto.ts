@@ -1,4 +1,3 @@
-// crm-backend/src/modules/crm/customers/dto/filter-customer.dto.ts
 import { IsOptional, IsString, IsIn, IsNumber, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 

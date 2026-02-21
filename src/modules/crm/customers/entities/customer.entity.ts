@@ -1,12 +1,11 @@
-// crm-backend/src/modules/crm/customers/entities/customer.entity.ts
-import { 
-  Entity, 
-  PrimaryGeneratedColumn, 
-  Column, 
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
   ManyToOne,
   JoinColumn,
-  CreateDateColumn, 
-  UpdateDateColumn 
+  CreateDateColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import { Company } from '../../../../core/companies/entities/company.entity';
 import { User } from '../../../../core/users/entities/user.entity';

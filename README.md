@@ -1,98 +1,176 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# CoreCRM Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend de un sistema CRM multi-tenant construido con **NestJS**, **TypeORM** y **PostgreSQL**. Permite gestionar empresas, usuarios, clientes, oportunidades (deals) y tareas desde una API REST con autenticación JWT.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Tecnologías
 
-## Description
+| Tecnología       | Versión       |
+| ---------------- | ------------- |
+| NestJS           | ^11           |
+| TypeORM          | ^0.3          |
+| PostgreSQL       | vía Docker    |
+| Passport JWT     | ^11           |
+| bcrypt           | ^6            |
+| XLSX / PapaParse | export/import |
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Requisitos
 
-## Project setup
+- Node.js >= 18
+- Docker y Docker Compose
+
+## Instalación
 
 ```bash
-$ npm install
+# Instalar dependencias
+npm install
+
+# Levantar la base de datos
+docker-compose up -d
+
+# Iniciar en modo desarrollo
+npm run start:dev
 ```
 
-## Compile and run the project
+La API estará disponible en `http://localhost:3000/api`.
+
+## Variables de entorno
+
+Crea un archivo `.env` en la raíz del proyecto con las siguientes variables:
+
+```env
+DATABASE_HOST=localhost
+DATABASE_PORT=5432
+DATABASE_USER=postgres
+DATABASE_PASSWORD=postgres
+DATABASE_NAME=crmdb
+JWT_SECRET=tu_secreto_jwt
+PORT=3000
+```
+
+## Estructura del proyecto
+
+```
+src/
+├── main.ts                         # Bootstrap de la aplicación
+├── app.module.ts                   # Módulo raíz
+├── common/
+│   └── services/
+│       └── export.service.ts       # Exportación a Excel/CSV e importación de CSV
+├── core/
+│   ├── auth/                       # Autenticación JWT
+│   │   ├── auth.controller.ts
+│   │   ├── auth.service.ts
+│   │   ├── auth.module.ts
+│   │   ├── decorators/             # @CurrentUser, @Public
+│   │   ├── dto/                    # LoginDto, RegisterDto
+│   │   ├── guards/                 # JwtAuthGuard, CompanyGuard
+│   │   └── strategies/             # JwtStrategy
+│   ├── companies/                  # Gestión de empresas
+│   └── users/                      # Gestión de usuarios
+└── modules/
+    └── crm/
+        ├── customers/              # Clientes
+        ├── deals/                  # Oportunidades de venta
+        └── tasks/                  # Tareas
+```
+
+## Endpoints de la API
+
+Todos los endpoints (excepto auth) requieren el header `Authorization: Bearer <token>`.
+
+### Autenticación — `/api/auth`
+
+| Método | Ruta             | Descripción                       |
+| ------ | ---------------- | --------------------------------- |
+| POST   | `/auth/register` | Registrar empresa y usuario admin |
+| POST   | `/auth/login`    | Iniciar sesión y obtener token    |
+| GET    | `/auth/profile`  | Perfil del usuario autenticado    |
+| GET    | `/auth/me`       | Datos del usuario actual          |
+
+### Empresas — `/api/companies`
+
+| Método | Ruta                    | Descripción              |
+| ------ | ----------------------- | ------------------------ |
+| POST   | `/companies`            | Crear empresa            |
+| GET    | `/companies`            | Listar empresas activas  |
+| GET    | `/companies/:id`        | Obtener empresa por ID   |
+| GET    | `/companies/slug/:slug` | Obtener empresa por slug |
+
+### Usuarios — `/api/users`
+
+| Método | Ruta         | Descripción                     |
+| ------ | ------------ | ------------------------------- |
+| POST   | `/users`     | Crear usuario (solo admin)      |
+| GET    | `/users`     | Listar usuarios de la empresa   |
+| GET    | `/users/:id` | Obtener usuario por ID          |
+| PATCH  | `/users/:id` | Actualizar usuario (solo admin) |
+| DELETE | `/users/:id` | Desactivar usuario (solo admin) |
+
+### Clientes — `/api/customers`
+
+| Método | Ruta                      | Descripción                         |
+| ------ | ------------------------- | ----------------------------------- |
+| POST   | `/customers`              | Crear cliente                       |
+| GET    | `/customers`              | Listar clientes (filtros: `search`) |
+| GET    | `/customers/stats`        | Estadísticas de clientes            |
+| GET    | `/customers/export/excel` | Exportar a Excel                    |
+| GET    | `/customers/export/csv`   | Exportar a CSV                      |
+| POST   | `/customers/import/csv`   | Importar desde CSV (multipart)      |
+| GET    | `/customers/:id`          | Obtener cliente por ID              |
+| PATCH  | `/customers/:id`          | Actualizar cliente                  |
+| DELETE | `/customers/:id`          | Eliminar cliente                    |
+
+### Oportunidades (Deals) — `/api/deals`
+
+| Método | Ruta                  | Descripción                            |
+| ------ | --------------------- | -------------------------------------- |
+| POST   | `/deals`              | Crear oportunidad                      |
+| GET    | `/deals`              | Listar oportunidades (filtro: `stage`) |
+| GET    | `/deals/stats`        | Estadísticas y métricas de pipeline    |
+| GET    | `/deals/export/excel` | Exportar a Excel                       |
+| GET    | `/deals/export/csv`   | Exportar a CSV                         |
+| GET    | `/deals/:id`          | Obtener oportunidad por ID             |
+| PATCH  | `/deals/:id`          | Actualizar oportunidad                 |
+| DELETE | `/deals/:id`          | Eliminar oportunidad                   |
+
+**Etapas del pipeline:** `lead` → `proposal` → `negotiation` → `won` / `lost`
+
+### Tareas — `/api/tasks`
+
+| Método | Ruta                  | Descripción                                                                         |
+| ------ | --------------------- | ----------------------------------------------------------------------------------- |
+| POST   | `/tasks`              | Crear tarea                                                                         |
+| GET    | `/tasks`              | Listar tareas (filtros: `status`, `priority`, `assignedTo`, `customerId`, `dealId`) |
+| GET    | `/tasks/stats`        | Estadísticas de tareas                                                              |
+| GET    | `/tasks/export/excel` | Exportar a Excel                                                                    |
+| GET    | `/tasks/export/csv`   | Exportar a CSV                                                                      |
+| GET    | `/tasks/:id`          | Obtener tarea por ID                                                                |
+| PATCH  | `/tasks/:id`          | Actualizar tarea                                                                    |
+| DELETE | `/tasks/:id`          | Eliminar tarea                                                                      |
+
+**Estados de tarea:** `pending` · `in_progress` · `completed`  
+**Prioridades:** `low` · `medium` · `high`
+
+## Multi-tenancy
+
+El sistema es **multi-tenant basado en empresa**. Cada registro (clientes, deals, tareas, usuarios) pertenece a una `companyId`. El tenant se determina automáticamente desde el token JWT del usuario autenticado; no se necesita pasarlo en los requests.
+
+## Scripts disponibles
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run start:dev      # Desarrollo con hot-reload
+npm run start:prod     # Producción
+npm run build          # Compilar TypeScript
+npm run test           # Tests unitarios
+npm run test:e2e       # Tests end-to-end
+npm run lint           # Lint y corrección automática
 ```
 
-## Run tests
+## Docker
+
+El archivo `docker-compose.yml` levanta una instancia de PostgreSQL lista para usar con las variables por defecto del `.env`.
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker-compose up -d    # Iniciar base de datos
+docker-compose down     # Detener
 ```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).

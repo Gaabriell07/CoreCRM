@@ -1,4 +1,3 @@
-// crm-backend/src/core/companies/companies.module.ts
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CompaniesService } from './companies.service';

@@ -1,20 +1,14 @@
-// crm-backend/src/modules/crm/customers/dto/create-customer.dto.ts
-import { 
-  IsString, 
-  IsEmail, 
-  IsNotEmpty, 
-  IsOptional, 
-  IsUUID,
+import {
+  IsString,
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
   MaxLength,
+  IsIn,
   IsObject,
-  IsIn
 } from 'class-validator';
 
 export class CreateCustomerDto {
-  @IsUUID()
-  @IsNotEmpty()
-  companyId: string;
-
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
@@ -46,7 +40,7 @@ export class CreateCustomerDto {
 
   @IsString()
   @IsOptional()
-  @IsIn(['active', 'inactive', 'prospect', 'client'])
+  @IsIn(['active', 'inactive', 'prospect', 'client']) // ← ESTOS son los valores correctos
   status?: string;
 
   @IsString()
@@ -55,5 +49,5 @@ export class CreateCustomerDto {
 
   @IsObject()
   @IsOptional()
-  metadata?: Record<string, any>;
+  metadata?: any;
 }
